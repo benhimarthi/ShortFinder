@@ -35,6 +35,7 @@ export class FFmpegService {
     inputFile: File,
     startTime: number,
     duration: number,
+    aspectRatio: string = "9:16",
     onProgress?: (progress: number) => void
   ): Promise<string> {
     if (!this.loaded) throw new Error("FFmpeg not loaded");
@@ -48,22 +49,38 @@ export class FFmpegService {
 
     await this.ffmpeg.writeFile(inputName, await fetchFile(inputFile));
 
-    // Crop to 9:16 (vertical)
-    // We assume input is 16:9. We need to crop the center to 9:16.
-    // Logic: crop=in_h*9/16:in_h:(in_w-in_h*9/16)/2:0
-    const cropFilter = 'crop=ih*9/16:ih:(iw-ih*9/16)/2:0';
+    // Determine filter based on aspect ratio
+    const filters: string[] = [];
+    
+    if (aspectRatio === '9:16') {
+      filters.push('crop=ih*9/16:ih:(iw-ih*9/16)/2:0');
+    } else if (aspectRatio === '1:1') {
+      filters.push('crop=ih:ih:(iw-ih)/2:0');
+    } else if (aspectRatio === '16:9') {
+      // Assuming input is non-16:9, otherwise we could skip. 
+      // But let's force the crop if needed or just skip if it's original.
+      // If we don't know input size, we just skip or provide a "best effort" wide crop.
+    }
 
-    await this.ffmpeg.exec([
+    const args = [
       '-ss', startTime.toString(),
       '-t', duration.toString(),
-      '-i', inputName,
-      '-vf', cropFilter,
+      '-i', inputName
+    ];
+
+    if (filters.length > 0 && aspectRatio !== 'None') {
+      args.push('-vf', filters.join(','));
+    }
+
+    args.push(
       '-c:v', 'libx264',
       '-preset', 'veryfast',
       '-crf', '28',
       '-c:a', 'copy',
       outputName
-    ]);
+    );
+
+    await this.ffmpeg.exec(args);
 
     const data = await this.ffmpeg.readFile(outputName);
     return URL.createObjectURL(new Blob([(data as Uint8Array).buffer], { type: 'video/mp4' }));

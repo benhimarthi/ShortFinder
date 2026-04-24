@@ -67,7 +67,7 @@ export function VideoUpload({ onUpload, onYoutubeLink }: VideoUploadProps) {
             </div>
             <div>
               <p className="font-bold text-gray-900 text-xl tracking-tight">Drop your video here</p>
-              <p className="text-gray-400 text-xs mt-2 uppercase tracking-wide font-bold">Max 500MB • MP4, MOV, WEBM</p>
+              <p className="text-gray-400 text-xs mt-2 uppercase tracking-wide font-bold">Max 10GB • MP4, MOV, WEBM</p>
             </div>
             <input 
               type="file" 

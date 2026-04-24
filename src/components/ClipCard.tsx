@@ -3,15 +3,17 @@ import { Trash2, Download, Scissors, Loader2 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { ClipMetadata } from '../services/geminiService';
 import { ffmpegService } from '../services/ffmpegService';
+import { cn } from '../lib/utils';
 
 interface ClipCardProps {
   clip: ClipMetadata;
   videoFile: File | null;
+  aspectRatio: string;
   onDelete: () => void;
   onUpdate: (updated: ClipMetadata) => void;
 }
 
-export const ClipCard: FC<ClipCardProps> = ({ clip, videoFile, onDelete, onUpdate }) => {
+export const ClipCard: FC<ClipCardProps> = ({ clip, videoFile, aspectRatio, onDelete, onUpdate }) => {
   const [isProcessing, setIsProcessing] = useState(false);
   const [processedUrl, setProcessedUrl] = useState<string | null>(null);
   const [progress, setProgress] = useState(0);
@@ -28,6 +30,7 @@ export const ClipCard: FC<ClipCardProps> = ({ clip, videoFile, onDelete, onUpdat
         videoFile, 
         clip.start, 
         clip.end - clip.start,
+        aspectRatio,
         (p) => setProgress(p)
       );
       setProcessedUrl(url);
@@ -47,6 +50,11 @@ export const ClipCard: FC<ClipCardProps> = ({ clip, videoFile, onDelete, onUpdat
     a.click();
   };
 
+  const getPreviewLabel = () => {
+    if (aspectRatio === 'None') return 'Original Preview Ready';
+    return `${aspectRatio} Preview Ready`;
+  };
+
   return (
     <motion.div 
       layout
@@ -56,11 +64,14 @@ export const ClipCard: FC<ClipCardProps> = ({ clip, videoFile, onDelete, onUpdat
       className="group relative rounded-xl border border-gray-100 bg-white p-4 hover:border-indigo-100 hover:shadow-md transition-all flex flex-col"
     >
       <div className="flex gap-4 items-start mb-4">
-        <div className="w-20 aspect-9-16 bg-gray-900 rounded-lg shrink-0 relative overflow-hidden flex items-center justify-center border border-gray-100">
+        <div className={cn(
+          "w-20 bg-gray-900 rounded-lg shrink-0 relative overflow-hidden flex items-center justify-center border border-gray-100",
+          aspectRatio === '9:16' ? 'aspect-9-16' : aspectRatio === '1:1' ? 'aspect-square' : 'aspect-video'
+        )}>
            {processedUrl ? (
              <video src={processedUrl} className="w-full h-full object-cover" autoPlay muted loop />
            ) : (
-             <div className="text-[8px] text-gray-500 uppercase font-bold text-center p-1">9:16 Preview Ready after cut</div>
+             <div className="text-[8px] text-gray-500 uppercase font-bold text-center p-1">{getPreviewLabel()} after cut</div>
            )}
            <div className="absolute top-1 right-1 bg-black/60 text-white text-[8px] px-1 rounded uppercase font-bold">
              {Math.round(clip.end - clip.start)}s
@@ -124,7 +135,7 @@ export const ClipCard: FC<ClipCardProps> = ({ clip, videoFile, onDelete, onUpdat
             ) : (
               <>
                 <Scissors className="w-3 h-3" />
-                Cut Vertical
+                {aspectRatio === 'None' ? 'Cut Original' : `Cut ${aspectRatio}`}
               </>
             )}
           </button>
