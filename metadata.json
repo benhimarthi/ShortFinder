@@ -1,0 +1,6 @@
+{
+  "name": "ClipGen AI",
+  "description": "Convert long videos into viral short clips for TikTok, YouTube Shorts, and Instagram Reels using Gemini AI and FFmpeg.wasm.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}
